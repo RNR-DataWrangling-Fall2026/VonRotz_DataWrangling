@@ -328,7 +328,8 @@ Going back to our original goal of a map highlighting desert biomes, we will def
 So we start by loading in a file with global precipitation data.
 
 ```{r read-precipitation-data}
-
+prec <- rast("image_files/image_files/global_precipitation.tif")
+prec
 
 ```
 
@@ -336,13 +337,14 @@ Then cropping those data to the North American southwest (that we defined above)
 
 ```{r crop-precipitaton-data}
 
-
+ prec_sw<- crop(prec, southwest_ext)
+ prec_sw
 ```
 
 And it is usually good to do a reality check and plot the data, too.
 
 ```{r plot-precipitation-data}
-
+plot(prec_sw)
 ```
 
 Cool. Map looks good and the ranges of precipitation seem reasonable, too. Now we need to use this information to identify those areas considered deserts.
@@ -353,7 +355,10 @@ We start by defining our cutoff and then creating a new raster based on values i
 
 ```{r define-desert}
 
+desert_max <- 250
 
+prec_desert <- prec_sw < desert_max
+prec_desert
 
 ```
 
@@ -362,7 +367,7 @@ Looking at the raster metadata, we see the big difference is the min and max val
 This is because what we stored in the `prec_desert` object was the output of a comparison. That is, for each cell in our southwest precipitation raster, `prec_sw`, we asked if the value in that cell was less than 250 mm. The answer is either `TRUE` or `FALSE`, so that is what is stored in the resulting output raster, `prec_desert`. We can also see this when we plot the output.
 
 ```{r plot-desert-logical}
-
+plot(prec_desert)
 ```
 
 The areas that are lighting up in yellow (the `TRUE` values) are those "desert" biomes. For now, we are going to ignore the limitations of our precipitation-based definition (i.e., the southern portion of the Central Valley of California is not generally considered a desert).
@@ -375,10 +380,13 @@ We then use the `as.polygons()` function to do the transformation and plot the p
 
 ```{r desert-to-polygon}
 # Change all FALSE values to NA values
+prec_desert[!prec_desert] <- NA
 
 # Convert remaining values to a polygon (vector data)
+desert_poly <- as.polygons(prec_desert)
 
 # Plot polygons
+plot(desert_poly)
 
 ```
 
@@ -388,17 +396,18 @@ Feel free to experiment with arguments to change the colors and transparency of 
 
 ```{r add-desert}
 # Plot base temperature map
+plot(temp_sw, col= temp_cols)
 
 # Add desert polygon
-
+polys(x=desert_poly)
 ```
 
 Finally, because we are being pedantic, let's make the plot again, this time adding a title explaining what the colors mean ("00B0" is Unicode for the degree symbol).
 
 ```{r add-title}
-
-
-
+plot(temp_sw, col= temp_cols,
+     main= "Mean Annual Temperature(\u00B0C)")
+polys(x= desert_poly)
 ```
 
 To save this plot, we (unfortunately) can't use `ggsave()`, because this is not a `ggplot` object.
@@ -406,11 +415,11 @@ To save this plot, we (unfortunately) can't use `ggsave()`, because this is not 
 Instead, we can output this map by wrapping all the plotting commands within a call to one of the graphics device functions (e.g. `png()`, `pdf()`) and then turning off this graphical redirect with `dev.off()`.
 
 ```{r save-plot}
-
+png(filename="figures/sw_desert_temp.png")
 plot(temp_sw, col = temp_cols,
      main = "Mean Annual Temperature (\u00B0C)")
 polys(x = desert_poly)
-
+dev.off()
 ```
 
 ### What if I want to use `ggplot2`?
